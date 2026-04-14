@@ -154,16 +154,15 @@ export function RelatoriosPage() {
     const gastosSheet = XLSX.utils.json_to_sheet(gastosRows, {
       header: gastosHeaders,
     });
-    gastosSheet["!cols"] = [
-      { wch: 12 },
-      { wch: 18 },
-      { wch: 34 },
-      { wch: 14 },
-    ];
+    gastosSheet["!cols"] = [{ wch: 12 }, { wch: 18 }, { wch: 34 }, { wch: 14 }];
     applyBoldHeader(gastosSheet, gastosHeaders);
 
     XLSX.utils.book_append_sheet(workbook, resumoSheet, "Resumo Geral");
-    XLSX.utils.book_append_sheet(workbook, entregasSheet, "Histórico de Entregas");
+    XLSX.utils.book_append_sheet(
+      workbook,
+      entregasSheet,
+      "Histórico de Entregas",
+    );
     XLSX.utils.book_append_sheet(workbook, gastosSheet, "Lista de Gastos");
 
     const fileName = `relatorio_ifood_manager_${safeDate}.xlsx`;
@@ -200,7 +199,9 @@ export function RelatoriosPage() {
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    doc.text(`Emitido em: ${reportDate}`, pageWidth / 2, 24, { align: "center" });
+    doc.text(`Emitido em: ${reportDate}`, pageWidth / 2, 24, {
+      align: "center",
+    });
 
     doc.setDrawColor(210, 210, 210);
     doc.setFillColor(250, 250, 250);
@@ -220,7 +221,9 @@ export function RelatoriosPage() {
 
     autoTable(doc, {
       startY: 60,
-      head: [["Data", "Bairro", "Hora", "Valor Bruto", "Gorjeta", "Distância (KM)"]],
+      head: [
+        ["Data", "Bairro", "Hora", "Valor Bruto", "Gorjeta", "Distância (KM)"],
+      ],
       body: entregas.map((item) => [
         formatIsoDateBrShort(item.data),
         item.bairro || "-",
@@ -240,9 +243,9 @@ export function RelatoriosPage() {
       },
     });
 
-    const finalY = (
-      doc as jsPDF & { lastAutoTable?: { finalY?: number } }
-    ).lastAutoTable?.finalY ?? 80;
+    const finalY =
+      (doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable
+        ?.finalY ?? 80;
 
     autoTable(doc, {
       startY: finalY + 12,

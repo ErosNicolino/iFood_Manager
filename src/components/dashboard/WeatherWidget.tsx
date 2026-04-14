@@ -54,7 +54,8 @@ export function WeatherWidget({ onOpenConfig }: WeatherWidgetProps) {
       <div className="glass-panel rounded-2xl border border-zinc-700/60 bg-zinc-900/45 p-4">
         <p className="text-sm text-zinc-300">Clima não configurado</p>
         <p className="mt-1 text-xs text-zinc-400">
-          Defina sua API Key do OpenWeather nas configurações para habilitar a previsão.
+          Defina sua API Key do OpenWeather nas configurações para habilitar a
+          previsão.
         </p>
         {onOpenConfig ? (
           <button
