@@ -228,11 +228,10 @@ impl SqliteService {
 
     fn apply_pragmas(&self) -> rusqlite::Result<()> {
         self.conn.busy_timeout(StdDuration::from_secs(5))?;
-        self.conn.execute("PRAGMA journal_mode=WAL", [])?;
-        self.conn.execute("PRAGMA synchronous=NORMAL", [])?;
-        self.conn.execute("PRAGMA busy_timeout=5000", [])?;
-        self.conn.execute("PRAGMA temp_store=MEMORY", [])?;
-        self.conn.execute("PRAGMA cache_size=-20000", [])?;
+        self.conn.pragma_update(None, "journal_mode", "WAL")?;
+        self.conn.pragma_update(None, "synchronous", "NORMAL")?;
+        self.conn.pragma_update(None, "temp_store", "MEMORY")?;
+        self.conn.pragma_update(None, "cache_size", -20000)?;
         Ok(())
     }
 

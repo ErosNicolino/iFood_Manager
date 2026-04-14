@@ -117,6 +117,18 @@ Gerar bundle desktop:
 npm run tauri build
 ```
 
+### Instalador Gerado (Windows)
+
+Após o build, os instaladores ficam em:
+
+- `src-tauri/target/release/bundle/`
+
+Para instalação no Windows, o recomendado é usar o arquivo da pasta:
+
+- `src-tauri/target/release/bundle/msi/`
+
+Essa pasta contém o instalador `.msi` (mais estável para instalação local e distribuição).
+
 Configuração de janela de produção em `src-tauri/tauri.conf.json`:
 
 - `identifier`: `com.erosnico.ifoodmanager`

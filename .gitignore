@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/target_alt/
+
+# Installer outputs generated locally
+src-tauri/*.log
+
+.DS_Store
