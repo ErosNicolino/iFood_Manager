@@ -25,8 +25,13 @@ import { api } from "../services/api";
 import { PredictionCard } from "../components/dashboard/PredictionCard";
 import { WeatherWidget } from "../components/dashboard/WeatherWidget";
 import { Card } from "../components/ui/Card";
+import type { PageKey } from "../types/page";
 
-export function DashboardPage() {
+type DashboardPageProps = {
+  onNavigate?: (page: PageKey) => void;
+};
+
+export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const { data: nome } = useQuery({
     queryKey: ["config", "nome"],
     queryFn: () => api.getConfig("nome"),
@@ -105,7 +110,7 @@ export function DashboardPage() {
 
       <section className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-[1.3fr_1fr]">
         <PredictionCard />
-        <WeatherWidget />
+        <WeatherWidget onOpenConfig={() => onNavigate?.("config")} />
       </section>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">

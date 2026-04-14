@@ -3,6 +3,10 @@ import { Cloud, CloudRain, Sun } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../services/api";
 
+type WeatherWidgetProps = {
+  onOpenConfig?: () => void;
+};
+
 function iconFromKey(icon: string) {
   if (icon === "rain") return CloudRain;
   if (icon === "sun") return Sun;
@@ -29,13 +33,41 @@ function WeatherSkeleton() {
   );
 }
 
-export function WeatherWidget() {
+export function WeatherWidget({ onOpenConfig }: WeatherWidgetProps) {
+  const { data: weatherApiKey } = useQuery({
+    queryKey: ["config", "openweather_api_key"],
+    queryFn: () => api.getConfig("openweather_api_key"),
+  });
+
+  const isApiKeyMissing = !weatherApiKey || weatherApiKey.trim() === "";
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["weather_forecast", "macro_sp"],
     queryFn: () => api.getWeatherForecast(),
     staleTime: 1000 * 60 * 10,
     retry: 1,
+    enabled: !isApiKeyMissing,
   });
+
+  if (isApiKeyMissing) {
+    return (
+      <div className="glass-panel rounded-2xl border border-zinc-700/60 bg-zinc-900/45 p-4">
+        <p className="text-sm text-zinc-300">Clima não configurado</p>
+        <p className="mt-1 text-xs text-zinc-400">
+          Defina sua API Key do OpenWeather nas configurações para habilitar a previsão.
+        </p>
+        {onOpenConfig ? (
+          <button
+            type="button"
+            onClick={onOpenConfig}
+            className="mt-3 rounded-lg border border-ifood-accent/70 bg-ifood-accent/15 px-3 py-1.5 text-xs font-medium text-ifood-accent transition hover:bg-ifood-accent/25"
+          >
+            Configurar clima
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   if (isLoading) return <WeatherSkeleton />;
 

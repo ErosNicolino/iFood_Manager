@@ -1,15 +1,15 @@
 # Snapshot do Projeto
 
-- Pasta raiz: C:/Users/Valorant Niko/Documents/iFood_Manager/Ifood_magager
-- Gerado em: 14/04/2026, 04:20:25
-- Itens mapeados: 68
-- Arquivos de texto exportados: 47
+- Pasta raiz: C:/Users/Valorant Niko/Documents/iFood_Manager
+- Gerado em: 14/04/2026, 20:15:34
+- Itens mapeados: 83
+- Arquivos de texto exportados: 53
 - Filtros aplicados: node_modules, dist/build, binários, caches, lockfiles e arquivos muito grandes
 
 ## Estrutura de Pastas
 
 ```text
-Ifood_magager/
+iFood_Manager/
 ├── public/
 ├── src/
 │   ├── assets/
@@ -41,11 +41,11 @@ Ifood_magager/
 │   ├── services/
 │   │   └── api.ts
 │   ├── types/
+│   │   ├── index.ts
 │   │   └── page.ts
 │   ├── App.tsx
 │   ├── index.css
 │   ├── main.tsx
-│   ├── types.ts
 │   └── vite-env.d.ts
 ├── src-tauri/
 │   ├── capabilities/
@@ -57,21 +57,36 @@ Ifood_magager/
 │   │       ├── desktop-schema.json
 │   │       └── windows-schema.json
 │   ├── icons/
-│   │   └── icon.icns
+│   │   ├── android/
+│   │   │   ├── mipmap-anydpi-v26/
+│   │   │   │   └── ic_launcher.xml
+│   │   │   ├── mipmap-hdpi/
+│   │   │   ├── mipmap-mdpi/
+│   │   │   ├── mipmap-xhdpi/
+│   │   │   ├── mipmap-xxhdpi/
+│   │   │   ├── mipmap-xxxhdpi/
+│   │   │   └── values/
+│   │   │       └── ic_launcher_background.xml
+│   │   └── ios/
 │   ├── src/
 │   │   ├── lib.rs
 │   │   ├── main.rs
 │   │   └── weather.rs
+│   ├── target_alt/
+│   │   ├── .rustc_info.json
+│   │   └── CACHEDIR.TAG
 │   ├── .gitignore
 │   ├── build.rs
 │   ├── Cargo.lock
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 ├── .gitignore
+├── cargo-build.log
 ├── exportar_projeto_md.js
-├── IMPLEMENTACAO_PREVISAO_RENTABILIDADE.md
 ├── index.html
+├── LICENSE
 ├── package.json
+├── panic.log
 ├── postcss.config.js
 ├── README.md
 ├── tailwind.config.js
@@ -84,13 +99,26 @@ Ifood_magager/
 
 ### src/components/dashboard/PredictionCard.tsx
 
-- Tamanho: 2.9 KB
+- Tamanho: 3.3 KB
 
 ```tsx
 import { motion } from "framer-motion";
 import { Target } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../services/api";
+
+function formatPredictionReason(reason: string) {
+  const normalized = reason
+    .replace(/^\s*Recomendado:\s*[^.]+\.\s*/i, "")
+    .replace(/^\s*Motivo:\s*/i, "")
+    .replace(
+      /Dist[aâ]ncia estimada:\s*0\.0\s*km\.?/i,
+      "Distância estimada: muito próxima.",
+    )
+    .trim();
+
+  return normalized.length > 0 ? normalized : "Sem detalhes disponíveis.";
+}
 
 function PredictionSkeleton() {
   return (
@@ -144,6 +172,8 @@ export function PredictionCard() {
     );
   }
 
+  const reasonText = formatPredictionReason(prediction.reason);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -171,8 +201,7 @@ export function PredictionCard() {
         </span>
       </p>
       <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-        Motivo:
-        {prediction.reason}
+        Motivo: {reasonText}
       </p>
     </motion.div>
   );
@@ -182,35 +211,13 @@ export function PredictionCard() {
 
 ### src/components/dashboard/WeatherWidget.tsx
 
-- Tamanho: 4.9 KB
+- Tamanho: 3.1 KB
 
 ```tsx
 import { motion } from "framer-motion";
 import { Cloud, CloudRain, Sun } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../services/api";
-
-function parseBairrosConfig(raw: string | null | undefined): string[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((v) => String(v).trim())
-        .filter(Boolean)
-        .filter((v, i, arr) => arr.indexOf(v) === i);
-    }
-  } catch {
-    // Fallback for legacy comma-separated format.
-  }
-
-  return raw
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean)
-    .filter((v, i, arr) => arr.indexOf(v) === i);
-}
 
 function iconFromKey(icon: string) {
   if (icon === "rain") return CloudRain;
@@ -239,27 +246,9 @@ function WeatherSkeleton() {
 }
 
 export function WeatherWidget() {
-  const { data: bairrosRaw } = useQuery({
-    queryKey: ["config", "bairros"],
-    queryFn: () => api.getConfig("bairros"),
-  });
-  const { data: bairroBase } = useQuery({
-    queryKey: ["config", "bairro_base"],
-    queryFn: () => api.getConfig("bairro_base"),
-  });
-
-  const bairros = useMemo(() => parseBairrosConfig(bairrosRaw), [bairrosRaw]);
-  const [bairroSelecionado, setBairroSelecionado] = useState<string>("");
-
-  useEffect(() => {
-    if (!bairroSelecionado) {
-      setBairroSelecionado(bairroBase ?? "Cidade Dutra");
-    }
-  }, [bairroBase, bairroSelecionado]);
-
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["weather_forecast", bairroSelecionado],
-    queryFn: () => api.getWeatherForecast(bairroSelecionado || undefined),
+    queryKey: ["weather_forecast", "macro_sp"],
+    queryFn: () => api.getWeatherForecast(),
     staleTime: 1000 * 60 * 10,
     retry: 1,
   });
@@ -297,24 +286,6 @@ export function WeatherWidget() {
             Clima agora
           </p>
           <p className="text-sm text-zinc-400">{data.locationLabel}</p>
-          {bairros.length > 0 ? (
-            <select
-              value={bairroSelecionado}
-              onChange={(e) => setBairroSelecionado(e.target.value)}
-              className="form-input mt-2 max-w-[220px] text-xs"
-            >
-              {bairroBase ? (
-                <option value={bairroBase}>{bairroBase} (base)</option>
-              ) : null}
-              {bairros
-                .filter((b) => b !== bairroBase)
-                .map((bairro) => (
-                  <option key={bairro} value={bairro}>
-                    {bairro}
-                  </option>
-                ))}
-            </select>
-          ) : null}
           <p className="mt-2 text-3xl font-semibold text-zinc-100">
             {Math.round(data.current.tempC)}°C
           </p>
@@ -681,10 +652,10 @@ export function SectionTitle({ title }: SectionTitleProps) {
 
 ### src/constants/gastosCategorias.ts
 
-- Tamanho: 193 B
+- Tamanho: 1.3 KB
 
 ```typescript
-export const gastosCategorias = [
+export const DEFAULT_GASTOS_CATEGORIAS = [
   "Manutenção Bike",
   "Câmara/Pneu",
   "Corrente/Câmbio",
@@ -694,6 +665,48 @@ export const gastosCategorias = [
   "Saúde",
   "Outros",
 ];
+
+export function parseGastosCategoriasConfig(
+  raw: string | null | undefined,
+): string[] {
+  if (!raw) return [...DEFAULT_GASTOS_CATEGORIAS];
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const normalized = parsed
+        .map((v) => String(v).trim())
+        .filter(Boolean)
+        .filter((v, i, arr) => arr.indexOf(v) === i);
+
+      if (normalized.length > 0) {
+        return normalized;
+      }
+    }
+  } catch {
+    // Keep fallback parser for legacy comma-separated values.
+  }
+
+  const fromCsv = raw
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return fromCsv.length > 0 ? fromCsv : [...DEFAULT_GASTOS_CATEGORIAS];
+}
+
+export function serializeGastosCategoriasConfig(categorias: string[]): string {
+  const normalized = categorias
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i);
+
+  const safe =
+    normalized.length > 0 ? normalized : [...DEFAULT_GASTOS_CATEGORIAS];
+
+  return JSON.stringify(safe);
+}
 
 ```
 
@@ -797,16 +810,20 @@ export function cn(...inputs: ClassValue[]) {
 
 ### src/pages/ConfigPage.tsx
 
-- Tamanho: 7.8 KB
+- Tamanho: 11.6 KB
 
 ```tsx
 import { motion } from "framer-motion";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SectionTitle } from "../components/ui/SectionTitle";
+import {
+  parseGastosCategoriasConfig,
+  serializeGastosCategoriasConfig,
+} from "../constants/gastosCategorias";
 import { parseMoneyInput } from "../lib/format";
 import { api } from "../services/api";
+import { SectionTitle } from "../components/ui/SectionTitle";
 
 function parseBairrosConfig(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -860,11 +877,17 @@ export function ConfigPage() {
     queryKey: ["config", "openweather_api_key"],
     queryFn: () => api.getConfig("openweather_api_key"),
   });
+  const { data: gastosCategoriasRaw } = useQuery({
+    queryKey: ["config", "gastos_categorias"],
+    queryFn: () => api.getConfig("gastos_categorias"),
+  });
 
   const [nome, setNome] = useState("Entregador");
   const [meta, setMeta] = useState("120");
   const [bairros, setBairros] = useState<string[]>([]);
   const [bairroBase, setBairroBase] = useState("Cidade Dutra");
+  const [gastosCategorias, setGastosCategorias] = useState<string[]>([]);
+  const [gastoCategoriaInput, setGastoCategoriaInput] = useState("");
   const [openWeatherApiKey, setOpenWeatherApiKey] = useState("");
   const [bairroInput, setBairroInput] = useState("");
   const [msg, setMsg] = useState("");
@@ -886,6 +909,10 @@ export function ConfigPage() {
   }, [bairroBaseRaw]);
 
   useEffect(() => {
+    setGastosCategorias(parseGastosCategoriasConfig(gastosCategoriasRaw));
+  }, [gastosCategoriasRaw]);
+
+  useEffect(() => {
     setOpenWeatherApiKey(openWeatherApiKeyRaw ?? "");
   }, [openWeatherApiKeyRaw]);
 
@@ -905,6 +932,22 @@ export function ConfigPage() {
     setBairros((prev) => prev.filter((b) => b !== bairro));
   }
 
+  function addGastoCategoria() {
+    const categoria = gastoCategoriaInput.trim();
+    if (!categoria) return;
+    if (gastosCategorias.includes(categoria)) {
+      setMsg("Essa categoria de gasto já existe");
+      return;
+    }
+    setGastosCategorias((prev) => [...prev, categoria]);
+    setGastoCategoriaInput("");
+    setMsg("");
+  }
+
+  function removeGastoCategoria(categoria: string) {
+    setGastosCategorias((prev) => prev.filter((c) => c !== categoria));
+  }
+
   const saveConfig = useMutation({
     mutationFn: async () => {
       const parsed = parseMoneyInput(meta);
@@ -913,6 +956,10 @@ export function ConfigPage() {
       await api.setConfig("meta_diaria", String(parsed));
       await api.setConfig("bairros", serializeBairrosConfig(bairros));
       await api.setConfig("bairro_base", bairroBase.trim() || "Cidade Dutra");
+      await api.setConfig(
+        "gastos_categorias",
+        serializeGastosCategoriasConfig(gastosCategorias),
+      );
       await api.setConfig("openweather_api_key", openWeatherApiKey.trim());
     },
     onSuccess: async () => {
@@ -929,65 +976,68 @@ export function ConfigPage() {
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass-panel rounded-2xl p-6"
+      className="glass-panel mx-auto w-full max-w-5xl rounded-2xl p-6"
     >
       <SectionTitle title="Configurações" />
-      <div className="max-w-xl space-y-3">
-        <label className="form-label">
-          Seu nome
-          <input
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            className="form-input"
-          />
-        </label>
-        <label className="form-label">
-          Meta diária (R$)
-          <input
-            value={meta}
-            onChange={(e) => setMeta(e.target.value)}
-            className="form-input"
-          />
-        </label>
-        <label className="form-label">
-          Bairro Base (Casa)
-          {bairros.length > 0 ? (
-            <select
-              value={bairroBase}
-              onChange={(e) => setBairroBase(e.target.value)}
-              className="form-input"
-            >
-              <option value="">Selecione um bairro base</option>
-              {bairros.map((bairro) => (
-                <option key={bairro} value={bairro}>
-                  {bairro}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              value={bairroBase}
-              onChange={(e) => setBairroBase(e.target.value)}
-              placeholder="Ex: Cidade Dutra"
-              className="form-input"
-            />
-          )}
-        </label>
-        <label className="form-label">
-          OpenWeather API Key (opcional)
-          <input
-            value={openWeatherApiKey}
-            onChange={(e) => setOpenWeatherApiKey(e.target.value)}
-            placeholder="Cole sua API key para clima em tempo real"
-            className="form-input"
-          />
-        </label>
-        <button onClick={() => saveConfig.mutate()} className="btn-primary">
-          <Save size={16} /> Salvar
-        </button>
-        <p className="text-sm text-zinc-400">{msg}</p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+        <div className="glass-inner rounded-xl p-4">
+          <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+            Perfil e Preferências
+          </h3>
+          <div className="space-y-3">
+            <label className="form-label">
+              Seu nome
+              <input
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                className="form-input"
+              />
+            </label>
+            <label className="form-label">
+              Meta diária (R$)
+              <input
+                value={meta}
+                onChange={(e) => setMeta(e.target.value)}
+                className="form-input"
+              />
+            </label>
+            <label className="form-label">
+              Bairro Base (Casa)
+              {bairros.length > 0 ? (
+                <select
+                  value={bairroBase}
+                  onChange={(e) => setBairroBase(e.target.value)}
+                  className="form-input"
+                >
+                  <option value="">Selecione um bairro base</option>
+                  {bairros.map((bairro) => (
+                    <option key={bairro} value={bairro}>
+                      {bairro}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={bairroBase}
+                  onChange={(e) => setBairroBase(e.target.value)}
+                  placeholder="Ex: Cidade Dutra"
+                  className="form-input"
+                />
+              )}
+            </label>
+            <label className="form-label">
+              OpenWeather API Key (opcional)
+              <input
+                value={openWeatherApiKey}
+                onChange={(e) => setOpenWeatherApiKey(e.target.value)}
+                placeholder="Cole sua API key para clima em tempo real"
+                className="form-input"
+              />
+            </label>
+          </div>
+        </div>
 
-        <div className="glass-inner mt-5 rounded-xl p-4">
+        <div className="glass-inner rounded-xl p-4">
           <h3 className="mb-2 text-sm font-semibold text-zinc-100">
             Bairros para Lançamento do Dia
           </h3>
@@ -1038,6 +1088,72 @@ export function ConfigPage() {
             </div>
           )}
         </div>
+
+        <div className="glass-inner rounded-xl p-4 lg:col-span-2">
+          <h3 className="mb-2 text-sm font-semibold text-zinc-100">
+            Categorias de Gastos
+          </h3>
+          <p className="mb-3 text-xs text-zinc-400">
+            Essas categorias aparecem no formulário de Novo Gasto.
+          </p>
+
+          <div className="mb-3 flex gap-2">
+            <input
+              value={gastoCategoriaInput}
+              onChange={(e) => setGastoCategoriaInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addGastoCategoria();
+                }
+              }}
+              placeholder="Ex: Combustível"
+              className="form-input mt-0"
+            />
+            <button
+              type="button"
+              onClick={addGastoCategoria}
+              className="btn-muted"
+            >
+              <Plus size={16} /> Adicionar
+            </button>
+          </div>
+
+          {gastosCategorias.length === 0 ? (
+            <p className="text-xs text-zinc-500">
+              Nenhuma categoria cadastrada ainda.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {gastosCategorias.map((categoria) => (
+                <span
+                  key={categoria}
+                  className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900/70 px-3 py-1 text-xs text-zinc-200"
+                >
+                  {categoria}
+                  <button
+                    type="button"
+                    onClick={() => removeGastoCategoria(categoria)}
+                    className="text-zinc-400 hover:text-rose-400"
+                    aria-label={`Remover categoria ${categoria}`}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 lg:col-span-2">
+          <button
+            onClick={() => saveConfig.mutate()}
+            className="btn-primary w-full justify-center"
+          >
+            <Save size={16} /> Salvar Configurações
+          </button>
+          <p className="text-sm text-zinc-400">{msg}</p>
+        </div>
       </div>
     </motion.section>
   );
@@ -1051,6 +1167,8 @@ export function ConfigPage() {
 
 ```tsx
 import { motion } from "framer-motion";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Area,
   AreaChart,
@@ -1070,13 +1188,11 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { currency, formatIsoDateBrShort, todayGreeting } from "../lib/format";
+import { api } from "../services/api";
 import { PredictionCard } from "../components/dashboard/PredictionCard";
 import { WeatherWidget } from "../components/dashboard/WeatherWidget";
 import { Card } from "../components/ui/Card";
-import { currency, formatIsoDateBrShort, todayGreeting } from "../lib/format";
-import { api } from "../services/api";
 
 export function DashboardPage() {
   const { data: nome } = useQuery({
@@ -1297,16 +1413,13 @@ export function DashboardPage() {
 
 ### src/pages/GastosPage.tsx
 
-- Tamanho: 8.4 KB
+- Tamanho: 8.9 KB
 
 ```tsx
 import { motion } from "framer-motion";
 import { Save, Trash2, Receipt } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gastosCategorias } from "../constants/gastosCategorias";
-import type { Gasto } from "../types";
-import { SectionTitle } from "../components/ui/SectionTitle";
 import {
   currency,
   formatIsoDateBr,
@@ -1316,16 +1429,38 @@ import {
   toIsoDate,
 } from "../lib/format";
 import { api } from "../services/api";
+import type { Gasto } from "../types";
+import {
+  DEFAULT_GASTOS_CATEGORIAS,
+  parseGastosCategoriasConfig,
+} from "../constants/gastosCategorias";
+import { SectionTitle } from "../components/ui/SectionTitle";
 
 export function GastosPage() {
   const queryClient = useQueryClient();
   const [dataInput, setDataInput] = useState(
     formatIsoDateBr(toIsoDate(new Date())),
   );
-  const [categoria, setCategoria] = useState(gastosCategorias[0]);
+  const [categoria, setCategoria] = useState(DEFAULT_GASTOS_CATEGORIAS[0]);
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [msg, setMsg] = useState("");
+
+  const { data: gastosCategoriasRaw } = useQuery({
+    queryKey: ["config", "gastos_categorias"],
+    queryFn: () => api.getConfig("gastos_categorias"),
+  });
+
+  const categoriasDisponiveis = useMemo(
+    () => parseGastosCategoriasConfig(gastosCategoriasRaw),
+    [gastosCategoriasRaw],
+  );
+
+  useEffect(() => {
+    if (!categoriasDisponiveis.includes(categoria)) {
+      setCategoria(categoriasDisponiveis[0] ?? DEFAULT_GASTOS_CATEGORIAS[0]);
+    }
+  }, [categoria, categoriasDisponiveis]);
 
   const { data: gastos = [] } = useQuery({
     queryKey: ["gastos"],
@@ -1378,7 +1513,6 @@ export function GastosPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-      {/* Coluna 1: Formulário */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -1412,7 +1546,7 @@ export function GastosPage() {
               onChange={(e) => setCategoria(e.target.value)}
               className="form-input"
             >
-              {gastosCategorias.map((c) => (
+              {categoriasDisponiveis.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -1457,7 +1591,6 @@ export function GastosPage() {
         </form>
       </motion.section>
 
-      {/* Coluna 2 e 3: Tabela */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -1539,8 +1672,6 @@ import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Entrega } from "../types";
-import { SectionTitle } from "../components/ui/SectionTitle";
 import {
   currency,
   formatIsoDateBr,
@@ -1549,6 +1680,8 @@ import {
   toIsoDate,
 } from "../lib/format";
 import { api } from "../services/api";
+import type { Entrega } from "../types";
+import { SectionTitle } from "../components/ui/SectionTitle";
 
 export function HistoricoPage() {
   const queryClient = useQueryClient();
@@ -1701,7 +1834,6 @@ import { motion } from "framer-motion";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SectionTitle } from "../components/ui/SectionTitle";
 import {
   formatIsoDateBr,
   normalizeBrDateInput,
@@ -1712,6 +1844,7 @@ import {
 } from "../lib/format";
 import { api } from "../services/api";
 import type { NovaEntrega } from "../types";
+import { SectionTitle } from "../components/ui/SectionTitle";
 
 function parseBairrosConfig(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -2024,6 +2157,8 @@ export function NovaEntregaPage() {
 
 ```tsx
 import { motion } from "framer-motion";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Area,
   AreaChart,
@@ -2036,11 +2171,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { SectionTitle } from "../components/ui/SectionTitle";
 import { currency, formatIsoDateBrShort } from "../lib/format";
 import { api } from "../services/api";
+import { SectionTitle } from "../components/ui/SectionTitle";
 
 const pieColors = [
   "#ea1d2c",
@@ -2269,7 +2402,7 @@ export function RelatoriosPage() {
 
 ### src/services/api.ts
 
-- Tamanho: 15.0 KB
+- Tamanho: 14.7 KB
 
 ```typescript
 import { invoke } from "@tauri-apps/api/core";
@@ -2729,7 +2862,7 @@ export const api = {
               bairro,
               expectedEarningsPerKm: expected,
               confidenceScore: confidence,
-              reason: `Recomendado: ${bairro}. Motivo: alta rentabilidade histórica e proximidade de ${base}. Distância estimada: ${distanceKm.toFixed(1)} km.`,
+              reason: `Alta rentabilidade histórica e proximidade de ${base}. Distância estimada: ${distanceKm.toFixed(1)} km.`,
             };
           }
         });
@@ -2744,36 +2877,118 @@ export const api = {
       },
     ),
 
-  getWeatherForecast: (bairroBase?: string) =>
-    invokeOrFallback<WeatherForecast>(
-      "get_weather_forecast",
-      { bairroBase },
-      () => {
-        const db = loadWebDb();
-        const base = (
-          bairroBase ??
-          db.config.bairro_base ??
-          "Cidade Dutra"
-        ).trim();
-        const hour = new Date().getHours();
-        const tempBase = hour >= 12 && hour <= 16 ? 28 : 22;
-        return {
-          locationLabel: base || "Cidade Dutra",
-          current: {
-            tempC: tempBase,
-            condition: "céu limpo",
-            icon: "sun",
-            isRaining: false,
-          },
-          tomorrow: {
-            minTempC: 19,
-            maxTempC: 27,
-            condition: "parcialmente nublado",
-            icon: normalizeWeatherIcon("cloud"),
-          },
-        };
-      },
-    ),
+  getWeatherForecast: () =>
+    invokeOrFallback<WeatherForecast>("get_weather_forecast", {}, () => {
+      const hour = new Date().getHours();
+      const tempBase = hour >= 12 && hour <= 16 ? 28 : 22;
+      return {
+        locationLabel: "Sao Paulo, SP",
+        current: {
+          tempC: tempBase,
+          condition: "céu limpo",
+          icon: "sun",
+          isRaining: false,
+        },
+        tomorrow: {
+          minTempC: 19,
+          maxTempC: 27,
+          condition: "parcialmente nublado",
+          icon: normalizeWeatherIcon("cloud"),
+        },
+      };
+    }),
+};
+
+```
+
+### src/types/index.ts
+
+- Tamanho: 1.5 KB
+
+```typescript
+export type StatsToday = {
+  turnos: number;
+  entregas: number;
+  total: number;
+  km: number;
+  gorjetas: number;
+};
+
+export type DailyTotal = {
+  data: string;
+  total: number;
+};
+
+export type Entrega = {
+  id: number;
+  data: string;
+  hora: string;
+  valorBruto: number;
+  gorjeta: number;
+  distanciaKm: number;
+  quantidadeEntregas: number;
+  bairro: string;
+  status: string;
+  observacao: string;
+};
+
+export type NovaEntrega = {
+  data: string;
+  hora: string;
+  valorBruto: number;
+  gorjeta: number;
+  distanciaKm: number;
+  quantidadeEntregas: number;
+  bairro: string;
+  status: "entregue" | "cancelado";
+  observacao: string;
+};
+
+export type Gasto = {
+  id: number;
+  data: string;
+  categoria: string;
+  descricao: string;
+  valor: number;
+};
+
+export type NovoGasto = {
+  data: string;
+  categoria: string;
+  descricao: string;
+  valor: number;
+};
+
+export type CategoryTotal = {
+  categoria: string;
+  total: number;
+};
+
+export type PredictionResult = {
+  bairro: string;
+  expectedEarningsPerKm: number;
+  confidenceScore: number;
+  reason: string;
+};
+
+export type WeatherNow = {
+  tempC: number;
+  condition: string;
+  icon: string;
+  isRaining: boolean;
+};
+
+export type WeatherTomorrow = {
+  minTempC: number;
+  maxTempC: number;
+  condition: string;
+  icon: string;
+};
+
+export type WeatherForecast = {
+  locationLabel: string;
+  current: WeatherNow;
+  tomorrow: WeatherTomorrow;
 };
 
 ```
@@ -2798,8 +3013,8 @@ export type PageKey =
 - Tamanho: 3.2 KB
 
 ```tsx
-import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { AuroraBackground } from "./components/ui/aurora-background";
 import { PageSkeleton } from "./components/ui/PageSkeleton";
@@ -2840,7 +3055,7 @@ const ConfigPage = lazy(() =>
   loadConfigPage().then((m) => ({ default: m.ConfigPage })),
 );
 
-export default function App() {
+export function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
 
   const prefetchPage = (target: PageKey) => {
@@ -3078,13 +3293,13 @@ body,
 
 ### src/main.tsx
 
-- Tamanho: 460 B
+- Tamanho: 464 B
 
 ```tsx
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import App from "./App.tsx";
+import { App } from "./App.tsx";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -3096,98 +3311,6 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     </QueryClientProvider>
   </React.StrictMode>,
 );
-
-```
-
-### src/types.ts
-
-- Tamanho: 1.5 KB
-
-```typescript
-export type StatsToday = {
-  turnos: number;
-  entregas: number;
-  total: number;
-  km: number;
-  gorjetas: number;
-};
-
-export type DailyTotal = {
-  data: string;
-  total: number;
-};
-
-export type Entrega = {
-  id: number;
-  data: string;
-  hora: string;
-  valorBruto: number;
-  gorjeta: number;
-  distanciaKm: number;
-  quantidadeEntregas: number;
-  bairro: string;
-  status: string;
-  observacao: string;
-};
-
-export type NovaEntrega = {
-  data: string;
-  hora: string;
-  valorBruto: number;
-  gorjeta: number;
-  distanciaKm: number;
-  quantidadeEntregas: number;
-  bairro: string;
-  status: "entregue" | "cancelado";
-  observacao: string;
-};
-
-export type Gasto = {
-  id: number;
-  data: string;
-  categoria: string;
-  descricao: string;
-  valor: number;
-};
-
-export type NovoGasto = {
-  data: string;
-  categoria: string;
-  descricao: string;
-  valor: number;
-};
-
-export type CategoryTotal = {
-  categoria: string;
-  total: number;
-};
-
-export type PredictionResult = {
-  bairro: string;
-  expectedEarningsPerKm: number;
-  confidenceScore: number;
-  reason: string;
-};
-
-export type WeatherNow = {
-  tempC: number;
-  condition: string;
-  icon: string;
-  isRaining: boolean;
-};
-
-export type WeatherTomorrow = {
-  minTempC: number;
-  maxTempC: number;
-  condition: string;
-  icon: string;
-};
-
-export type WeatherForecast = {
-  locationLabel: string;
-  current: WeatherNow;
-  tomorrow: WeatherTomorrow;
-};
 
 ```
 
@@ -8202,9 +8325,32 @@ export type WeatherForecast = {
 }
 ```
 
+### src-tauri/icons/android/mipmap-anydpi-v26/ic_launcher.xml
+
+- Tamanho: 261 B
+
+```text
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+  <background android:drawable="@color/ic_launcher_background"/>
+</adaptive-icon>
+```
+
+### src-tauri/icons/android/values/ic_launcher_background.xml
+
+- Tamanho: 115 B
+
+```text
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="ic_launcher_background">#fff</color>
+</resources>
+```
+
 ### src-tauri/src/lib.rs
 
-- Tamanho: 35.7 KB
+- Tamanho: 35.9 KB
 
 ```rust
 use std::path::PathBuf;
@@ -8217,7 +8363,7 @@ use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
 mod weather;
-use weather::{coords_for_bairro, distance_km_between_bairros, mapped_coords_for_bairro, WeatherForecast, WeatherService};
+use weather::{coords_for_bairro, distance_km_from_coords, mapped_coords_for_bairro, WeatherForecast, WeatherService};
 
 type CommandResult<T> = Result<T, String>;
 
@@ -8437,11 +8583,10 @@ impl SqliteService {
 
     fn apply_pragmas(&self) -> rusqlite::Result<()> {
         self.conn.busy_timeout(StdDuration::from_secs(5))?;
-        self.conn.execute("PRAGMA journal_mode=WAL", [])?;
-        self.conn.execute("PRAGMA synchronous=NORMAL", [])?;
-        self.conn.execute("PRAGMA busy_timeout=5000", [])?;
-        self.conn.execute("PRAGMA temp_store=MEMORY", [])?;
-        self.conn.execute("PRAGMA cache_size=-20000", [])?;
+        self.conn.pragma_update(None, "journal_mode", "WAL")?;
+        self.conn.pragma_update(None, "synchronous", "NORMAL")?;
+        self.conn.pragma_update(None, "temp_store", "MEMORY")?;
+        self.conn.pragma_update(None, "cache_size", -20000)?;
         Ok(())
     }
 
@@ -8935,6 +9080,11 @@ impl DeliveryDataService for SqliteService {
         let mut best: Option<PredictionResult> = None;
         let mut best_rank = f64::MIN;
 
+        let weather_for_geo = resolve_openweather_api_key(self)
+            .and_then(|key| WeatherService::new(key).ok());
+        let weather_ref = weather_for_geo.as_ref();
+        let base_coords = resolve_bairro_coords_for_prediction(self, weather_ref, bairro_base);
+
         for (bairro, mut entries) in by_bairro {
             if entries.is_empty() {
                 continue;
@@ -9036,7 +9186,8 @@ impl DeliveryDataService for SqliteService {
             let deliveries_boost = 1.0 + 0.22 * deliveries_factor + 0.18 * context_delivery_factor;
             let historical_score = expected * volume_boost * context_boost * deliveries_boost;
 
-            let distance_km = distance_km_between_bairros(bairro_base, &bairro);
+            let bairro_coords = resolve_bairro_coords_for_prediction(self, weather_ref, &bairro);
+            let distance_km = distance_km_from_coords(base_coords, bairro_coords);
             let (rent_weight, proximity_weight) = if is_raining { (0.45, 0.55) } else { (0.6, 0.4) };
             let final_score = (historical_score * rent_weight) - (distance_km * proximity_weight);
 
@@ -9181,25 +9332,40 @@ fn resolve_openweather_api_key(svc: &SqliteService) -> Option<String> {
         .or_else(|| std::env::var("OPENWEATHER_API_KEY").ok())
 }
 
+fn resolve_bairro_coords_for_prediction(
+    svc: &SqliteService,
+    weather: Option<&WeatherService>,
+    bairro: &str,
+) -> (f64, f64) {
+    if let Some(mapped) = mapped_coords_for_bairro(bairro) {
+        return mapped;
+    }
+
+    if let Ok(Some(cached)) = svc.get_cached_coords(bairro) {
+        return cached;
+    }
+
+    if let Some(ws) = weather {
+        if let Ok(Some(geo)) = ws.geocode_bairro(bairro) {
+            let _ = svc.upsert_cached_coords(bairro, geo.0, geo.1);
+            return geo;
+        }
+    }
+
+    coords_for_bairro(bairro)
+}
+
 #[tauri::command]
 fn get_weather_forecast(
     state: tauri::State<'_, AppState>,
-    bairro_base: Option<String>,
+    _bairro_base: Option<String>,
 ) -> CommandResult<WeatherForecast> {
-    let (api_key_opt, base, cached_coords) = {
+    let (api_key_opt, location_label) = {
         let guard = state
             .service
             .lock()
             .map_err(|_| "Falha ao acessar o serviço de dados".to_string())?;
-        let base = bairro_base
-            .and_then(|v| {
-                let trimmed = v.trim().to_string();
-                if trimmed.is_empty() { None } else { Some(trimmed) }
-            })
-            .or_else(|| guard.get_config("bairro_base").ok().flatten())
-            .unwrap_or_else(|| "Cidade Dutra".to_string());
-        let cached = guard.get_cached_coords(&base).ok().flatten();
-        (resolve_openweather_api_key(&guard), base, cached)
+        (resolve_openweather_api_key(&guard), "São Paulo, SP".to_string())
     };
 
     let api_key = api_key_opt.ok_or_else(|| {
@@ -9207,21 +9373,8 @@ fn get_weather_forecast(
     })?;
 
     let weather = WeatherService::new(api_key)?;
-
-    let (lat, lon) = if let Some(mapped) = mapped_coords_for_bairro(&base) {
-        mapped
-    } else if let Some(cached) = cached_coords {
-        cached
-    } else if let Some(geo) = weather.geocode_bairro(&base)? {
-        if let Ok(guard) = state.service.lock() {
-            let _ = guard.upsert_cached_coords(&base, geo.0, geo.1);
-        }
-        geo
-    } else {
-        coords_for_bairro(&base)
-    };
-
-    weather.fetch_forecast(lat, lon, &base)
+    let (lat, lon) = WeatherService::sao_paulo_coords();
+    weather.fetch_forecast(lat, lon, &location_label)
 }
 
 #[tauri::command]
@@ -9246,9 +9399,9 @@ fn predict_best_neighborhood(
 
     let is_raining = if let Some(key) = api_key {
         if let Ok(weather) = WeatherService::new(key) {
-            let (lat, lon) = coords_for_bairro(&base);
+            let (lat, lon) = WeatherService::sao_paulo_coords();
             weather
-                .fetch_forecast(lat, lon, &base)
+                .fetch_forecast(lat, lon, "São Paulo, SP")
                 .map(|f| f.current.is_raining)
                 .unwrap_or(false)
         } else {
@@ -9323,7 +9476,7 @@ fn main() {
 
 ### src-tauri/src/weather.rs
 
-- Tamanho: 9.0 KB
+- Tamanho: 9.3 KB
 
 ```rust
 use chrono::{Duration, Local, Timelike};
@@ -9332,6 +9485,8 @@ use serde::{Deserialize, Serialize};
 
 const CIDADE_DUTRA_LAT: f64 = -23.7242;
 const CIDADE_DUTRA_LON: f64 = -46.7019;
+const SAO_PAULO_LAT: f64 = -23.5505;
+const SAO_PAULO_LON: f64 = -46.6333;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -9418,6 +9573,10 @@ impl WeatherService {
 
     pub fn cidade_dutra_coords() -> (f64, f64) {
         (CIDADE_DUTRA_LAT, CIDADE_DUTRA_LON)
+    }
+
+    pub fn sao_paulo_coords() -> (f64, f64) {
+        (SAO_PAULO_LAT, SAO_PAULO_LON)
     }
 
     pub fn fetch_forecast(&self, lat: f64, lon: f64, label: &str) -> Result<WeatherForecast, String> {
@@ -9535,7 +9694,11 @@ impl WeatherService {
 pub fn distance_km_between_bairros(base: &str, target: &str) -> f64 {
     let base_coords = coords_for_bairro(base);
     let target_coords = bairro_coords(target).unwrap_or(base_coords);
-    haversine_km(base_coords.0, base_coords.1, target_coords.0, target_coords.1)
+    distance_km_from_coords(base_coords, target_coords)
+}
+
+pub fn distance_km_from_coords(a: (f64, f64), b: (f64, f64)) -> f64 {
+    haversine_km(a.0, a.1, b.0, b.1)
 }
 
 pub fn mapped_coords_for_bairro(raw: &str) -> Option<(f64, f64)> {
@@ -9617,6 +9780,25 @@ fn is_rain_weather(id: i32) -> bool {
     (200..=531).contains(&id)
 }
 
+
+```
+
+### src-tauri/target_alt/.rustc_info.json
+
+- Tamanho: 1.1 KB
+
+```json
+{"rustc_fingerprint":9936974639549883886,"outputs":{"7971740275564407648":{"success":true,"status":"","code":0,"stdout":"___.exe\nlib___.rlib\n___.dll\n___.dll\n___.lib\n___.dll\nC:\\Users\\Valorant Niko\\.rustup\\toolchains\\stable-x86_64-pc-windows-msvc\npacked\n___\ndebug_assertions\npanic=\"unwind\"\nproc_macro\ntarget_abi=\"\"\ntarget_arch=\"x86_64\"\ntarget_endian=\"little\"\ntarget_env=\"msvc\"\ntarget_family=\"windows\"\ntarget_feature=\"cmpxchg16b\"\ntarget_feature=\"fxsr\"\ntarget_feature=\"sse\"\ntarget_feature=\"sse2\"\ntarget_feature=\"sse3\"\ntarget_has_atomic=\"128\"\ntarget_has_atomic=\"16\"\ntarget_has_atomic=\"32\"\ntarget_has_atomic=\"64\"\ntarget_has_atomic=\"8\"\ntarget_has_atomic=\"ptr\"\ntarget_os=\"windows\"\ntarget_pointer_width=\"64\"\ntarget_vendor=\"pc\"\nwindows\n","stderr":""},"17747080675513052775":{"success":true,"status":"","code":0,"stdout":"rustc 1.94.1 (e408947bf 2026-03-25)\nbinary: rustc\ncommit-hash: e408947bfd200af42db322daf0fadfe7e26d3bd1\ncommit-date: 2026-03-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.94.1\nLLVM version: 21.1.8\n","stderr":""}},"successes":{}}
+```
+
+### src-tauri/target_alt/CACHEDIR.TAG
+
+- Tamanho: 177 B
+
+```text
+Signature: 8a477f597d28d172789f06886806bc55
+# This file is a cache directory tag created by cargo.
+# For information about cache directory tags see https://bford.info/cachedir/
 
 ```
 
@@ -15497,7 +15679,7 @@ dependencies = [
 
 ### src-tauri/Cargo.toml
 
-- Tamanho: 1.0 KB
+- Tamanho: 998 B
 
 ```toml
 [package]
@@ -15534,14 +15716,14 @@ urlencoding = "2"
 
 ### src-tauri/tauri.conf.json
 
-- Tamanho: 728 B
+- Tamanho: 804 B
 
 ```json
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ifood_magager",
   "version": "0.1.0",
-  "identifier": "erosnico",
+  "identifier": "com.erosnico.ifoodmanager",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -15552,8 +15734,10 @@ urlencoding = "2"
     "windows": [
       {
         "title": "ifood_magager",
-        "width": 800,
-        "height": 600
+        "width": 1024,
+        "height": 768,
+        "resizable": true,
+        "fullscreen": false
       }
     ],
     "security": {
@@ -15577,7 +15761,7 @@ urlencoding = "2"
 
 ### .gitignore
 
-- Tamanho: 277 B
+- Tamanho: 424 B
 
 ```text
 # Logs
@@ -15604,6 +15788,34 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/target_alt/
+
+# Installer outputs generated locally
+src-tauri/*.log
+
+.DS_Store
+
+```
+
+### cargo-build.log
+
+- Tamanho: 502 B
+
+```text
+   Compiling ifood_magager v0.1.0 (C:\Users\Valorant Niko\Documents\iFood_Manager\src-tauri)
+warning: function `distance_km_between_bairros` is never used
+   --> src\weather.rs:213:8
+    |
+213 | pub fn distance_km_between_bairros(base: &str, target: &str) -> f64 {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ifood_magager` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 1m 55s
 
 ```
 
@@ -15880,200 +16092,18 @@ main();
 
 ```
 
-### IMPLEMENTACAO_PREVISAO_RENTABILIDADE.md
-
-- Tamanho: 6.3 KB
-
-```markdown
-# Implementacao - Previsao de Rentabilidade por Bairro
-
-Data: 2026-04-14
-
-## O que foi implementado
-
-### 1) Backend Rust (Tauri)
-
-- Adicionado o command `predict_best_neighborhood` no backend.
-- Adicionado o struct serializavel:
-
-``\`rust
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PredictionResult {
-    bairro: String,
-    expected_earnings_per_km: f64,
-    confidence_score: f64,
-    reason: String,
-}
-``\`
-
-- Leitura do historico completo da tabela `entregas` com filtro por `status = 'entregue'`.
-- Limpeza de dados invalidos:
-  - ignora `distancia_km <= 0`
-  - ignora bairro vazio
-  - ignora data invalida
-- Modelo estatistico com:
-  - Receita por km (`(valor_bruto + gorjeta) / distancia_km`)
-  - Peso por contexto (dia da semana e periodo atual: manha/tarde/noite)
-  - Decaimento temporal (recencia)
-  - Ajuste de tendencia via regressao linear simples (implementacao nativa em Rust)
-  - Score final combinando expectativa + volume historico
-- Retorno com `bairro`, `expected_earnings_per_km`, `confidence_score` e `reason`.
-
-### 2) Frontend React + TypeScript
-
-- Criado `PredictionCard.tsx` em `src/components/dashboard/`.
-- Card usa `@tanstack/react-query` para chamar `api.predictBestNeighborhood()`.
-- Visual seguindo o design atual:
-  - container glass
-  - `bg-zinc-900/50`
-  - borda em `ifood-accent`
-  - tipografia limpa
-  - icone `Target` do `lucide-react`
-- Skeleton loader enquanto a predição carrega.
-- Tratamento de erro com mensagem amigavel no card.
-
-### 3) Integracao no Dashboard
-
-- `PredictionCard` foi renderizado acima da grade de cards de estatisticas diarias.
-
-### 4) API/Tipagem
-
-- Adicionado tipo `PredictionResult` em `src/types.ts`.
-- Adicionado metodo `predictBestNeighborhood` em `src/services/api.ts`.
-- Incluido fallback web (localStorage) para ambiente sem runtime Tauri.
-
-### 5) Evolucao de Operacao (Turnos x Entregas)
-
-- Lançamento do Dia agora registra `quantidadeEntregas` por turno.
-- Banco SQLite atualizado com coluna `quantidade_entregas` (default 1), incluindo compatibilidade para bases existentes.
-- Histórico atualizado para exibir coluna de entregas e total agregado no período.
-- `stats_today` passou a retornar:
-  - `turnos` (quantidade de turnos lançados)
-  - `entregas` (soma de entregas dos turnos)
-- Dashboard ajustado para mostrar card principal de `Entregas` com subtítulo de turnos.
-- Previsão por bairro ajustada para considerar também volume de entregas por turno no peso/ranking/confiança.
-
-### 6) Clima + Bairro Base (Cidade Dutra)
-
-- Criado `WeatherService` em Rust para consumir OpenWeatherMap.
-- Novo command Tauri `get_weather_forecast`:
-  - retorna clima atual e previsão de amanhã.
-  - usa localização base Cidade Dutra.
-- Command `predict_best_neighborhood` agora aceita `bairro_base` (com fallback para config `bairro_base`).
-- Algoritmo atualizado com regra de proximidade:
-  - Score padrão: `(rentabilidade_historica * 0.6) - (distancia_base * 0.4)`
-  - Em dia de chuva: aumenta peso da proximidade (`0.55`) para priorizar trabalhar perto de casa.
-- `Settings/Config` atualizado para salvar:
-  - `bairro_base`
-  - `openweather_api_key` (opcional, para clima real)
-- Frontend atualizado com `WeatherWidget` (glassmorphism, dark premium, brilho por clima) e integração no topo do Dashboard.
-- `PredictionCard` atualizado para mostrar recomendação contextual no formato de motivo.
-
-## Registro do command no Tauri::Builder
-
-Neste projeto, o registro de commands esta em `src-tauri/src/lib.rs` (e nao diretamente no `main.rs`).
-
-### Command novo
-
-``\`rust
-#[tauri::command]
-fn predict_best_neighborhood(state: tauri::State<'_, AppState>) -> CommandResult<PredictionResult> {
-    with_service(state, |svc| svc.predict_best_neighborhood()).map_err(|e| {
-        if e.contains("invalid query") {
-            "Sem dados suficientes para prever o melhor bairro. Registre mais entregas com bairro e quilometragem.".to_string()
-        } else {
-            e
-        }
-    })
-}
-``\`
-
-### Registro no builder
-
-``\`rust
-.invoke_handler(tauri::generate_handler![
-    get_config,
-    set_config,
-    add_entrega,
-    get_entregas,
-    delete_entrega,
-    stats_today,
-    ganhos_semana,
-    ganhos_mes,
-    add_gasto,
-    get_gastos,
-    delete_gasto,
-    gastos_mes,
-    gastos_por_categoria,
-    predict_best_neighborhood
-])
-``\`
-
-### main.rs atual
-
-- `src-tauri/src/main.rs` permanece apenas chamando `ifood_magager_lib::run()`.
-
-## Arquivos alterados
-
-- `src-tauri/src/lib.rs`
-- `src/types.ts`
-- `src/services/api.ts`
-- `src/components/dashboard/PredictionCard.tsx`
-- `src/pages/DashboardPage.tsx`
-- `src/pages/NovaEntregaPage.tsx` (ajuste de lint/build)
-- `src/pages/GastosPage.tsx` (ajuste de lint/build)
-- `src/pages/HistoricoPage.tsx` (coluna e resumo de entregas)
-- `src-tauri/src/weather.rs` (WeatherService OpenWeatherMap)
-- `src/components/dashboard/WeatherWidget.tsx` (widget de clima)
-
-## Validacoes executadas
-
-- Frontend: `npm run build` -> OK.
-- Backend Rust:
-  - `cargo` instalado com sucesso via `Rustlang.Rustup`.
-  - `cargo check` inicialmente falhou por ausencia de `link.exe`.
-  - Ferramentas MSVC foram provisionadas (`VsDevCmd` + `link.exe` disponivel em BuildTools).
-  - `cargo check` final -> OK (`Finished dev profile`).
-- Frontend (rodada mais recente): execucao de `npm run build` foi pulada na sessao pelo usuario.
-- Backend Rust (rodada clima+bairro base): `cargo check` final -> OK (`Finished dev profile`).
-
-## Calibracao aplicada no modelo
-
-- Aumentado peso para mesmo dia da semana (1.75).
-- Adicionada similaridade entre sabado/domingo (1.25).
-- Aumentado peso para mesmo periodo do dia (1.6).
-- Adicionado bonus de horario de pico (11-14 e 18-22).
-- Recencia mais forte (decaimento em 45 dias, antes 60).
-- Mistura media/regressao ajustada para 65% / 35%.
-- Confianca e ranking recalibrados para valorizar contexto + volume.
-- Fallback web em `api.ts` alinhado com os mesmos principios de calibracao.
-
-## Pendencias / Proximos passos recomendados
-
-1. Rodar a predição em runtime Tauri com dados reais para calibrar pesos:
-   - fator de contexto (dia/periodo)
-   - decaimento temporal
-   - score de confianca
-2. Opcional: adicionar testes unitarios Rust para:
-   - parser de hora
-   - regressao linear
-   - regras de confianca
-
-```
-
 ### index.html
 
-- Tamanho: 390 B
+- Tamanho: 378 B
 
 ```html
 <!doctype html>
-<html lang="en">
+<html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="./logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri + React + Typescript</title>
+    <title>Ifood Controle</title>
   </head>
 
   <body>
@@ -16081,6 +16111,35 @@ fn predict_best_neighborhood(state: tauri::State<'_, AppState>) -> CommandResult
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+
+```
+
+### LICENSE
+
+- Tamanho: 1.1 KB
+
+```text
+MIT License
+
+Copyright (c) 2026 Eros Nicolino da Rocha
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ```
 
@@ -16127,6 +16186,19 @@ fn predict_best_neighborhood(state: tauri::State<'_, AppState>) -> CommandResult
 
 ```
 
+### panic.log
+
+- Tamanho: 449 B
+
+```text
+
+thread 'main' (4612) panicked at C:\Users\Valorant Niko\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.10.3\src\app.rs:1299:11:
+Failed to setup app: error encountered during setup hook: Execute returned results - did you mean to call query?
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[0414/060913.273:ERROR:ui\gfx\win\window_impl.cc:134] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+
+```
+
 ### postcss.config.js
 
 - Tamanho: 80 B
@@ -16143,16 +16215,208 @@ export default {
 
 ### README.md
 
-- Tamanho: 385 B
+- Tamanho: 4.9 KB
 
 ```markdown
-# Tauri + React + Typescript
+# iFood Manager
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-green.svg)](LICENSE)
 
-## Recommended IDE Setup
+Aplicativo desktop para gestão financeira e operacional de entregas, construído com Tauri + React + TypeScript.
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+O projeto combina controle diário de turnos, gastos, histórico e relatórios com um módulo de predição de rentabilidade por bairro, utilizando dados históricos, contexto de horário/dia e clima.
+
+## Visão Geral
+
+Principais objetivos do app:
+
+- Registrar turnos de entrega com faturamento, gorjetas, km e bairro.
+- Acompanhar indicadores diários, semanais e mensais.
+- Controlar gastos por categoria.
+- Exibir previsão de clima para macro-região de São Paulo.
+- Sugerir melhor bairro para atuar com base em heurística de rentabilidade.
+
+## Funcionalidades
+
+- Dashboard com KPIs de ganhos, entregas, km e gorjetas.
+- Lançamento do dia com múltiplos turnos.
+- Histórico com filtros por intervalo de datas.
+- Gestão de gastos e análise por categoria.
+- Relatórios com gráficos (Recharts).
+- Configurações de usuário, meta, bairros e API key do OpenWeatherMap.
+- Predição de melhor bairro com score contextual e confiança.
+
+## Stack Tecnológica
+
+Frontend:
+
+- React 19
+- TypeScript
+- Vite
+- TanStack Query
+- Framer Motion
+- Recharts
+- Tailwind CSS + utilitários de estilo
+
+Backend desktop (Tauri):
+
+- Rust (Tauri v2)
+- SQLite (rusqlite com `bundled`)
+- Reqwest (HTTP blocking + rustls)
+- Chrono / Serde
+
+## Arquitetura
+
+Estrutura principal:
+
+``\`text
+src/
+	components/
+		layout/
+		ui/
+		dashboard/
+	pages/
+	services/
+		api.ts
+	types/
+		index.ts
+		page.ts
+	lib/
+
+src-tauri/
+	src/
+		lib.rs
+		weather.rs
+	tauri.conf.json
+``\`
+
+Pontos de arquitetura:
+
+- `src/services/api.ts`: camada de integração entre frontend e comandos Tauri, com fallback web/localStorage para execução sem runtime Tauri.
+- `src-tauri/src/lib.rs`: comandos, persistência SQLite e motor de predição.
+- `src-tauri/src/weather.rs`: integração com OpenWeatherMap e utilitários de geolocalização/distância.
+- Clima do widget: macro-região de São Paulo.
+- Geocoding: aplicado ao cálculo de predição (com cache local em SQLite).
+
+## Pré-requisitos
+
+- Node.js 20+
+- npm 10+
+- Rust toolchain (rustup + cargo)
+- Dependências do Tauri para Windows/macOS/Linux
+
+Referência oficial:
+
+- https://tauri.app/start/prerequisites/
+
+## Como Rodar em Desenvolvimento
+
+1. Instale as dependências JS:
+
+``\`bash
+npm install
+``\`
+
+2. Rode o frontend (modo web):
+
+``\`bash
+npm run dev
+``\`
+
+3. Rode o app desktop Tauri:
+
+``\`bash
+npm run tauri dev
+``\`
+
+## Build de Produção (Release)
+
+Gerar bundle desktop:
+
+``\`bash
+npm run tauri build
+``\`
+
+### Instalador Gerado (Windows)
+
+Após o build, os instaladores ficam em:
+
+- `src-tauri/target/release/bundle/`
+
+Para instalação no Windows, o recomendado é usar o arquivo da pasta:
+
+- `src-tauri/target/release/bundle/msi/`
+
+Essa pasta contém o instalador `.msi` (mais estável para instalação local e distribuição).
+
+Configuração de janela de produção em `src-tauri/tauri.conf.json`:
+
+- `identifier`: `com.erosnico.ifoodmanager`
+- largura inicial: `1024`
+- altura inicial: `768`
+- `resizable`: `true`
+- `fullscreen`: `false`
+
+## Configuração de Clima (OpenWeatherMap)
+
+Para clima em tempo real e influência na predição:
+
+- Defina a chave em Configurações (`openweather_api_key`), ou
+- Exporte a variável de ambiente `OPENWEATHER_API_KEY`.
+
+Sem chave, o frontend usa fallback local para não interromper o fluxo.
+
+## Persistência de Dados
+
+- Banco local SQLite criado no diretório de dados da aplicação (via Tauri).
+- Tabela de cache geográfico para coordenadas de bairros.
+- Em modo web sem Tauri, o app persiste em localStorage (`ifood_manager_web_db_v1`).
+
+## Scripts Disponíveis
+
+``\`bash
+npm run dev       # frontend com Vite
+npm run build     # type-check + build frontend
+npm run preview   # preview do build web
+npm run tauri     # comandos Tauri (ex.: dev, build)
+``\`
+
+## Qualidade e Manutenção
+
+- Código orientado a exportações nomeadas no frontend.
+- Separação por domínio em `pages`, `components`, `services`, `types` e `lib`.
+- UI desktop com visual glassmorphism e transições suaves.
+
+## Troubleshooting Rápido
+
+`cargo` não reconhecido no terminal:
+
+- Instale Rust via rustup.
+- Reinicie o terminal após instalação.
+- Valide com:
+
+``\`bash
+rustc --version
+cargo --version
+``\`
+
+Falha ao subir Tauri no Windows:
+
+- Verifique os pré-requisitos nativos do Tauri para Windows.
+- Garanta que `WebView2` esteja disponível.
+
+Erro de clima/API:
+
+- Confira se a chave OpenWeather está válida.
+- Verifique conectividade de rede.
+
+## Licença
+
+Este projeto está licenciado sob a licença MIT.
+
+Copyright (c) 2026 Eros Nicolino da Rocha.
+
+Consulte o arquivo LICENSE para mais detalhes.
 
 ```
 

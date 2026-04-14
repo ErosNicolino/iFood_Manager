@@ -53,7 +53,7 @@ export function App() {
     if (page === "gastos") return <GastosPage />;
     if (page === "relatorios") return <RelatoriosPage />;
     if (page === "config") return <ConfigPage />;
-    return <DashboardPage />;
+    return <DashboardPage onNavigate={setPage} />;
   }, [page]);
 
   return (
